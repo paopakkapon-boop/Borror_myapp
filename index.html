@@ -52,6 +52,77 @@
             margin: 20px 0;
         }
 
+        /* ฟอร์มเพิ่มข้อมูล */
+        .form-box {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        .form-box h2 {
+            color: #2563eb;
+            font-size: 20px;
+            margin-top: 0;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 7px;
+            font-weight: bold;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #2563eb;
+        }
+
+        .field-error {
+            color: #dc2626;
+            font-size: 13px;
+            margin-top: 5px;
+            display: block;
+        }
+
+        .button {
+            display: block;
+            margin: 20px auto;
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            background: #2563eb;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .button:hover {
+            background: #1d4ed8;
+        }
+
+        .save-button {
+            width: 100%;
+            margin: 10px 0 0;
+        }
+
+        .save-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
         .table-wrapper {
             width: 100%;
             overflow-x: auto;
@@ -98,22 +169,6 @@
             color: #166534;
         }
 
-        .button {
-            display: block;
-            margin: 20px auto;
-            padding: 12px 25px;
-            border: none;
-            border-radius: 8px;
-            background: #2563eb;
-            color: white;
-            font-size: 16px;
-            cursor: pointer;
-        }
-
-        .button:hover {
-            background: #1d4ed8;
-        }
-
         .center {
             text-align: center;
             padding: 20px;
@@ -139,6 +194,45 @@
     <p class="subtitle">รายการยืมและคืนอุปกรณ์กีฬา</p>
 
     <div id="errorBox" class="error"></div>
+
+    <!-- ฟอร์มเพิ่มข้อมูลใหม่ -->
+    <div class="form-box">
+
+        <h2>📝 เพิ่มรายการยืมอุปกรณ์</h2>
+
+        <form id="borrowForm">
+
+            <div class="form-group">
+                <label for="item">ของที่ยืม (Item)</label>
+
+                <input
+                    type="text"
+                    id="item"
+                    placeholder="กรอกชื่ออุปกรณ์กีฬา"
+                >
+
+                <span id="itemError" class="field-error"></span>
+            </div>
+
+            <div class="form-group">
+                <label for="borrower">ผู้ยืม (Borrower)</label>
+
+                <input
+                    type="text"
+                    id="borrower"
+                    placeholder="กรอกชื่อผู้ยืม"
+                >
+
+                <span id="borrowerError" class="field-error"></span>
+            </div>
+
+            <button type="submit" id="saveButton" class="button save-button">
+                บันทึกข้อมูล
+            </button>
+
+        </form>
+
+    </div>
 
     <div class="info">
         <strong>จำนวนรายการทั้งหมด:</strong>
@@ -308,6 +402,101 @@
             `;
         }
     }
+
+    // เพิ่มรายการยืมใหม่
+    document.getElementById("borrowForm")
+        .addEventListener("submit", async function(event) {
+
+        event.preventDefault();
+
+        const itemInput = document.getElementById("item");
+        const borrowerInput = document.getElementById("borrower");
+
+        const itemError = document.getElementById("itemError");
+        const borrowerError = document.getElementById("borrowerError");
+
+        const saveButton = document.getElementById("saveButton");
+
+        const item = itemInput.value.trim();
+        const borrower = borrowerInput.value.trim();
+
+        // ล้างข้อความเตือนเดิม
+        itemError.textContent = "";
+        borrowerError.textContent = "";
+
+        // ตรวจสอบข้อมูล
+        let valid = true;
+
+        if (item === "") {
+            itemError.textContent = "กรุณากรอกชื่ออุปกรณ์";
+            valid = false;
+        }
+
+        if (borrower === "") {
+            borrowerError.textContent = "กรุณากรอกชื่อผู้ยืม";
+            valid = false;
+        }
+
+        if (!valid) {
+            return;
+        }
+
+        try {
+
+            saveButton.disabled = true;
+            saveButton.textContent = "กำลังบันทึก...";
+
+            const response = await fetch(
+                SUPABASE_URL + "/rest/v1/borrow",
+                {
+                    method: "POST",
+
+                    headers: {
+                        "apikey": SUPABASE_KEY,
+                        "Authorization": "Bearer " + SUPABASE_KEY,
+                        "Content-Type": "application/json",
+                        "Prefer": "return=minimal"
+                    },
+
+                    body: JSON.stringify({
+                        item: item,
+                        borrower: borrower,
+                        status: "ยืมอยู่"
+                    })
+                }
+            );
+
+            if (!response.ok) {
+                const message = await response.text();
+                throw new Error(
+                    "HTTP " + response.status + ": " + message
+                );
+            }
+
+            // บันทึกสำเร็จ ล้างฟอร์ม
+            document.getElementById("borrowForm").reset();
+
+            // โหลดรายการใหม่
+            await loadData();
+
+        } catch (error) {
+
+            console.error(error);
+
+            const errorBox = document.getElementById("errorBox");
+
+            errorBox.style.display = "block";
+            errorBox.textContent =
+                "เกิดข้อผิดพลาดในการบันทึก: " + error.message;
+
+        } finally {
+
+            saveButton.disabled = false;
+            saveButton.textContent = "บันทึกข้อมูล";
+
+        }
+
+    });
 
     // เรียกใช้งานเมื่อเปิดหน้าเว็บ
     loadData();
