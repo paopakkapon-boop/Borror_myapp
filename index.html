@@ -52,7 +52,6 @@
             margin: 20px 0;
         }
 
-        /* ฟอร์มเพิ่มข้อมูล */
         .form-box {
             background: white;
             padding: 20px;
@@ -195,7 +194,7 @@
 
     <div id="errorBox" class="error"></div>
 
-    <!-- ฟอร์มเพิ่มข้อมูลใหม่ -->
+    <!-- ฟอร์มเพิ่มข้อมูล -->
     <div class="form-box">
 
         <h2>📝 เพิ่มรายการยืมอุปกรณ์</h2>
@@ -239,7 +238,9 @@
         <span id="total">กำลังโหลด...</span>
     </div>
 
+    <!-- ตารางแสดงข้อมูล -->
     <div class="table-wrapper">
+
         <table>
             <thead>
                 <tr>
@@ -247,7 +248,7 @@
                     <th>อุปกรณ์</th>
                     <th>ผู้ยืม</th>
                     <th>สถานะ</th>
-                    <th>วันที่ยืม</th>
+                    <th>วันที่และเวลาที่ยืม</th>
                 </tr>
             </thead>
 
@@ -259,6 +260,7 @@
                 </tr>
             </tbody>
         </table>
+
     </div>
 
     <button class="button" onclick="loadData()">
@@ -268,6 +270,7 @@
 </div>
 
 <script>
+
     // Supabase Configuration
     const SUPABASE_URL =
         "https://jyebiekxrlasprmzsouj.supabase.co";
@@ -277,6 +280,7 @@
 
     const API_URL =
         SUPABASE_URL + "/rest/v1/borrow?select=*&order=id.desc";
+
 
     // โหลดข้อมูลจากฐานข้อมูล
     async function loadData() {
@@ -361,15 +365,25 @@
                 badge.textContent = item.status ?? "-";
                 status.appendChild(badge);
 
-                // วันที่ยืม
+                // วันที่และเวลา
                 const date = document.createElement("td");
 
                 if (item.created_at) {
+
                     const parsedDate = new Date(item.created_at);
 
                     date.textContent = isNaN(parsedDate.getTime())
                         ? item.created_at
-                        : parsedDate.toLocaleString("th-TH");
+                        : parsedDate.toLocaleString("th-TH", {
+                            timeZone: "Asia/Bangkok",
+                            year: "numeric",
+                            month: "2-digit",
+                            day: "2-digit",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                            second: "2-digit"
+                        });
+
                 } else {
                     date.textContent = "-";
                 }
@@ -381,6 +395,7 @@
                 row.appendChild(date);
 
                 table.appendChild(row);
+
             });
 
         } catch (error) {
@@ -400,8 +415,11 @@
                     </td>
                 </tr>
             `;
+
         }
+
     }
+
 
     // เพิ่มรายการยืมใหม่
     document.getElementById("borrowForm")
@@ -461,8 +479,10 @@
                     body: JSON.stringify({
                         item: item,
                         borrower: borrower,
-                        status: "ยืมอยู่"
+                        status: "ยืมอยู่",
+                        created_at: new Date().toISOString()
                     })
+
                 }
             );
 
@@ -498,7 +518,8 @@
 
     });
 
-    // เรียกใช้งานเมื่อเปิดหน้าเว็บ
+
+    // โหลดข้อมูลเมื่อเปิดหน้าเว็บ
     loadData();
 
 </script>
